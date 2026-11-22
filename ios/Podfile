@@ -40,5 +40,11 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    # Pods 里的弃用 API/精度转换告警来自第三方插件源码，与本仓库无关；
+    # 统一静音，等插件上游发版修复，不污染 Xcode 问题面板
+    target.build_configurations.each do |config|
+      config.build_settings['GCC_WARN_INHIBIT_ALL_WARNINGS'] = 'YES'
+      config.build_settings['SWIFT_SUPPRESS_WARNINGS'] = 'YES'
+    end
   end
 end
