@@ -113,7 +113,7 @@ class MediaCenterBridge: NSObject {
             self?.send("pause")
             return .success
         }
-        commandCenter.togglePlaybackCommand.addTarget { [weak self] _ in
+        commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
             guard let self = self else { return .commandFailed }
             self.send(self.playing ? "pause" : "play")
             return .success
@@ -138,21 +138,24 @@ class MediaCenterBridge: NSObject {
     /// 命令回投 Dart 状态机；远控事件可能在非主线程到达，通道调用必须回主线程
     private func send(_ method: String, _ argument: Any? = nil) {
         DispatchQueue.main.async { [weak self] in
-            self?.channel.invokeMethod(method, argument: argument)
+            self?.channel.invokeMethod(method, arguments: argument)
         }
     }
 }
 
-@UIApplicationMain
-@objc class AppDelegate: FlutterAppDelegate {
+@main
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
-    if let controller = window?.rootViewController as? FlutterViewController {
-      MediaCenterBridge.shared = MediaCenterBridge(messenger: controller.binaryMessenger)
-    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // iOS 27 强制 UIScene 生命周期：隐式引擎在场景连接时才初始化，
+  // 插件注册和媒体桥挂载都要等这个回调，binaryMessenger 此时才有效
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    MediaCenterBridge.shared = MediaCenterBridge(messenger: engineBridge.applicationRegistrar.messenger())
   }
 }
