@@ -199,7 +199,12 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
     setState(() => _scanning = true);
     try {
       final imported = await pickAndImportAudioFiles();
-      if (imported.isEmpty) return;
+      // 空结果包括取消和系统落盘失败（选择器拿空列表），必须给出反馈，
+      // 否则表现成“点了没反应”，无法区分取消与异常
+      if (imported.isEmpty) {
+        if (mounted) AppToast.show(context, "没有导入任何文件");
+        return;
+      }
       for (final track in imported) {
         await TrackRepository().upsert(track);
       }
