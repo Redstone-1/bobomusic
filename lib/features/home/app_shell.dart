@@ -42,6 +42,10 @@ class AppShell extends ConsumerWidget {
       }
     });
 
+    // iPhone 有 Home 指示条与屏幕圆角，Scaffold 不会自动避让 Dock（源码按
+    // 屏幕 bottom 直接落位），Dock 与迷你条必须手动加上底部安全区，否则
+    // 整簇贴死圆角被物理裁切。Android 手势导航同样受益；三键导航 inset 为 0 不受影响。
+    final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       // extendBody：内容延伸到 Dock 之下，Dock 自带渐隐+模糊
       extendBody: true,
@@ -64,21 +68,24 @@ class AppShell extends ConsumerWidget {
               Positioned(
                 left: 14,
                 right: 14,
-                bottom: 74,
+                bottom: 74 + bottomInset,
                 child: const MiniPlayerBar(),
               ),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: const _TabDock(),
+      bottomNavigationBar: _TabDock(bottomInset: bottomInset),
     );
   }
 }
 
-/// 底部 Dock（原型 .tabbar：74 高，背景向上渐隐 + blur(8)，活动项顶部指示条）
+/// 底部 Dock（原型 .tabbar：内容 74 高，背景向上渐隐 + blur(8)，活动项顶部指示条；
+/// [bottomInset] 为 Home 指示条等底部安全区，玻璃背景仍铺满到底、内容整体上移）
 class _TabDock extends ConsumerWidget {
-  const _TabDock();
+  const _TabDock({required this.bottomInset});
+
+  final double bottomInset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -102,8 +109,8 @@ class _TabDock extends ConsumerWidget {
               ],
             ),
           ),
-          height: 74,
-          padding: const EdgeInsets.only(bottom: 0),
+          height: 74 + bottomInset,
+          padding: EdgeInsets.only(bottom: bottomInset),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
