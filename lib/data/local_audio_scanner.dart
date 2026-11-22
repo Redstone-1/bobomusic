@@ -138,7 +138,8 @@ class LocalAudioScanner {
   };
 
   /// 判定目录是否排除：名为 Android 的目录（系统私有，不可访问且巨大）、
-  /// Download/啵啵音乐（App 下载目录，§3.4-8 防与在线下载条目重复）
+  /// Download/啵啵音乐（App 下载目录，§3.4-8 防与在线下载条目重复）、
+  /// iOS 的 Documents/啵啵音乐（下载目录在沙盒 Documents 下，同名同义）
   static bool isExcludedDir(Directory dir) {
     final normalized = dir.path.replaceAll("\\", "/");
     if (normalized.split("/").contains("Android")) return true;
@@ -146,6 +147,7 @@ class LocalAudioScanner {
     if (lower.contains("/download/啵啵音乐") || lower.contains("/downloads/啵啵音乐")) {
       return true;
     }
+    if (lower.endsWith("/documents/啵啵音乐")) return true;
     return false;
   }
 
@@ -500,6 +502,10 @@ LocalScanTask scanLocalLibraryTask({List<Directory>? roots}) {
       <Directory>[
         if (Platform.isAndroid)
           Directory("/storage/emulated/0")
+        else if (Platform.isIOS)
+          // iOS 沙盒：用户经"文件"App 存入的音频落在 Documents（App 已开文件
+          // 共享，对外显示为"啵啵音乐"文件夹），导入副本也在其下；扫 Music 无意义
+          Directory("$home/Documents")
         else
           Directory("$home/Music"),
       ];
