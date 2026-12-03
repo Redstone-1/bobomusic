@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:flutter/material.dart";
 
 import "../theme/aurora_tokens.dart";
@@ -29,7 +31,10 @@ class PageHeader extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 28,
+                  // iOS Impeller 字形图集在 28px/w800 组合下个别中文字形会重影
+                  // （如「管」，2026-12-03 定性为图集 bug），调整字号换图集槽位
+                  // 规避（当前试验值 26，验证结论出来后定稿）；非 iOS 保持设计原值
+                  fontSize: Platform.isIOS ? 26 : 28,
                   height: 1.1,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
