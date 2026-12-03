@@ -703,15 +703,21 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                             ? EmptyState(
                                 asset: "assets/illustrations/empty_search.svg",
                                 title: "本地音乐是空的",
-                                subtitle: "扫描设备存储或从文件导入音频",
+                                // iOS 沙盒扫不到用户目录，本地音乐只走文件导入；
+                                // 2026-12-03 所有者确认在 iOS 舍弃扫描
+                                subtitle: Platform.isIOS
+                                    ? "从「文件」App 导入音频"
+                                    : "扫描设备存储或从文件导入音频",
                                 action: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    GlassChip(
-                                      label: "扫描本地音乐",
-                                      onTap: _scan,
-                                    ),
-                                    const SizedBox(width: 10),
+                                    if (!Platform.isIOS) ...[
+                                      GlassChip(
+                                        label: "扫描本地音乐",
+                                        onTap: _scan,
+                                      ),
+                                      const SizedBox(width: 10),
+                                    ],
                                     GlassChip(
                                       label: "从文件导入",
                                       onTap: _importFiles,
