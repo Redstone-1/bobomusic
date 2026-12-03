@@ -58,16 +58,14 @@ jobs:
       - name: 构建未签名 IPA
         run: |
           set -e
-          flutter build ipa --release --no-codesign --no-pub
-          # 兜底：个别 Flutter 版本在无签名导出阶段要求描述文件，此时直接从
-          # xcarchive 手工打包 Payload，产物等效（均为未签名 .app 集合）。
-          ipa=$(ls build/ios/ipa/*.ipa 2>/dev/null | head -1 || true)
-          if [ -z "$ipa" ]; then
-            app=$(ls build/ios/archive/Runner.xcarchive/Products/Applications/*.app | head -1)
-            mkdir -p build/ios/ipa/Payload
-            cp -R "$app" build/ios/ipa/Payload/
-            (cd build/ios/ipa && zip -qry Runner.ipa Payload)
-          fi
+          # 不用 flutter build ipa --no-codesign：该模式下 Flutter 会跳过 IPA 导出
+          # （日志 "Codesigning disabled with --no-codesign, skipping IPA."），
+          # 改为直接构建 .app 后手工打包 Payload，这是无签名 CI 的成熟做法。
+          flutter build ios --release --no-codesign --no-pub
+          rm -rf build/ios/ipa
+          mkdir -p build/ios/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          (cd build/ios/ipa && zip -qry Runner.ipa Payload)
           ls -lh build/ios/ipa/
 
       - name: 整理产物与校验和
