@@ -1,0 +1,117 @@
+name: 构建 iOS 应用
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: iOS Release（未签名）
+    runs-on: macos-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: 克隆仓库
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 读取版本并校验发布标签
+        id: version
+        run: |
+          set -e
+          version_line=$(grep -E '^version:[[:space:]]*' pubspec.yaml | head -1 | sed -E 's/^version:[[:space:]]*//')
+          if [ -z "$version_line" ]; then
+            echo "无法从 pubspec.yaml 读取版本号。" >&2
+            exit 1
+          fi
+          version_name="${version_line%%+*}"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME" != "v$version_name" ]; then
+            echo "标签 $GITHUB_REF_NAME 与 pubspec.yaml 版本 $version_name 不一致。" >&2
+            exit 1
+          fi
+          echo "version=$version_line" >> "$GITHUB_OUTPUT"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+
+      - name: 安装 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.7"
+          channel: stable
+          cache: true
+
+      - name: 安装依赖
+        run: flutter pub get --enforce-lockfile
+
+      - name: 静态检查
+        run: dart analyze
+
+      - name: 自动化测试
+        run: flutter test --no-pub
+
+      - name: 构建未签名 IPA
+        run: |
+          set -e
+          flutter build ipa --release --no-codesign --no-pub
+          # 兜底：个别 Flutter 版本在无签名导出阶段要求描述文件，此时直接从
+          # xcarchive 手工打包 Payload，产物等效（均为未签名 .app 集合）。
+          ipa=$(ls build/ios/ipa/*.ipa 2>/dev/null | head -1 || true)
+          if [ -z "$ipa" ]; then
+            app=$(ls build/ios/archive/Runner.xcarchive/Products/Applications/*.app | head -1)
+            mkdir -p build/ios/ipa/Payload
+            cp -R "$app" build/ios/ipa/Payload/
+            (cd build/ios/ipa && zip -qry Runner.ipa Payload)
+          fi
+          ls -lh build/ios/ipa/
+
+      - name: 整理产物与校验和
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version_name }}
+        run: |
+          set -e
+          mkdir -p build/ios-distribution
+          cp build/ios/ipa/*.ipa "build/ios-distribution/bobomusic-$APP_VERSION-ios.ipa"
+          file="build/ios-distribution/bobomusic-$APP_VERSION-ios.ipa"
+          shasum -a 256 "$file" | awk '{print $1"  "$2}' > "$file.sha256"
+
+      - name: 上传 iOS 产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: bobomusic-${{ steps.version.outputs.version }}-ios
+          path: build/ios-distribution/*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    name: 发布 iOS 产物
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    # 与 Android / Windows 共用发布锁；构建并行，写入同一 Release 时串行。
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: 下载 iOS 产物
+        uses: actions/download-artifact@v8
+        with:
+          name: bobomusic-${{ needs.build.outputs.version }}-ios
+          path: distribution
+
+      - name: 上传到对应版本的 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            distribution/*.ipa
+            distribution/*.sha256
+          fail_on_unmatched_files: true
