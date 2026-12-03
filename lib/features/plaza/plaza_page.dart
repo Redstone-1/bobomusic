@@ -6,6 +6,7 @@ import "../../core/overlays/app_toast.dart";
 import "../../core/theme/aurora_tokens.dart";
 import "../../core/widgets/app_buttons.dart";
 import "../../core/widgets/cover_placeholder.dart";
+import "../../core/widgets/ellipsis_text.dart";
 import "../../core/widgets/empty_state.dart";
 import "../../core/widgets/eq_bars.dart";
 import "../../core/widgets/glass_card.dart";
@@ -265,10 +266,8 @@ class _ChartSongRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  EllipsisText(
                     hit.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,

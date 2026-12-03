@@ -12,6 +12,7 @@ import "../../core/widgets/app_buttons.dart";
 import "../../core/widgets/aurora_background.dart";
 import "../../core/widgets/aurora_progress_bar.dart";
 import "../../core/widgets/back_link.dart";
+import "../../core/widgets/ellipsis_text.dart";
 import "../../core/widgets/cover_placeholder.dart";
 import "../../core/widgets/empty_state.dart";
 import "../../core/widgets/glass_card.dart";
@@ -300,10 +301,9 @@ class _TaskTile extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    // 歌名截断时长按看全文（桌面悬停）
+                    EllipsisText(
                       task.track.effectiveName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       // 封面+标题+歌手行与 SongListTile 同规格（一致性检查定）
                       style: TextStyle(
                         fontSize: 14.5,

@@ -9,6 +9,7 @@ import "../../core/overlays/app_toast.dart";
 import "../../core/prefs/app_prefs.dart";
 import "../../core/navigation/desktop_navigation.dart";
 import "../../core/widgets/desktop_content.dart";
+import "../../core/widgets/ellipsis_text.dart";
 import "../../core/theme/aurora_tokens.dart";
 import "../../core/widgets/app_buttons.dart";
 import "../../core/widgets/app_search_field.dart";
@@ -28,6 +29,7 @@ import "../../data/models/playlist.dart";
 import "../download/download_actions.dart";
 import "../download/download_tasks.dart";
 import "../playlist/add_to_playlist_sheet.dart";
+import "../playlist/playlist_commands.dart" as commands;
 import "../player/cover_fly_animation.dart";
 import "../player/mini_player_bar.dart";
 import "../player/playback_provider.dart";
@@ -598,10 +600,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Align(
-                            alignment: Alignment.centerLeft,
-                            child: BackLink(),
-                          ),
+                          Row(children: [
+                            const BackLink(),
+                            // 搜索页直接新建歌单（复用全部歌单页的创建对话框）
+                            const Spacer(),
+                            GlassChip(
+                              label: "新建歌单",
+                              onTap: () =>
+                                  commands.createPlaylist(context, ref),
+                            ),
+                          ]),
                           const SizedBox(height: 4),
                           // 搜索主入口统一走 AppSearchField（回车/搜索键才发起，
                           // 输入过程不自动搜——由 _onChanged 控制）
@@ -933,10 +941,9 @@ class _OrderResultTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  // 合集名截断时长按看全文（桌面悬停）
+                  EllipsisText(
                     item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,

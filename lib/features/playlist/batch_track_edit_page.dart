@@ -11,6 +11,7 @@ import "../../core/overlays/app_sheet.dart";
 import "../../core/theme/aurora_tokens.dart";
 import "../../core/widgets/aurora_background.dart";
 import "../../core/widgets/desktop_content.dart";
+import "../../core/widgets/ellipsis_text.dart";
 import "../../core/widgets/page_header.dart";
 import "../../core/widgets/app_form_field.dart";
 import "../../core/widgets/app_checkbox_row.dart";
@@ -463,10 +464,12 @@ class _BatchTrackEditPageState extends ConsumerState<BatchTrackEditPage> {
               radius: t.radiusSm),
         ]);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(track.effectiveName,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: t.fg, fontSize: 14)),
+      // 歌名截断时长按看全文（桌面悬停）
+      EllipsisText(
+        track.effectiveName,
+        maxLines: 2,
+        style: TextStyle(color: t.fg, fontSize: 14),
+      ),
       const SizedBox(height: 4),
       if (_settingCover)
         Wrap(spacing: 16, runSpacing: 8, children: [

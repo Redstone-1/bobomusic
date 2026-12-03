@@ -54,6 +54,7 @@ test/
    - 一致性同时包括外框、圆角、背景、字号、间距、图标、触控区域及聚焦、清除、禁用等适用状态；只使用相同主题 token 不等于设计一致。禁止用未封装样式的 Material 默认控件替换已有同类设计。不同用途或平台确需差异时，在共享组件中明确表达必要变体，遵循用户已确认的设计。
    - 列表内即时搜索统一使用 `lib/core/widgets/app_search_field.dart`，本地音乐、我喜欢和全部歌单只调整提示词及过滤逻辑。交付前对照同类页面核查外观与交互，并按改动覆盖必要的明暗、聚焦、清除、窄屏及键盘状态；不能仅凭 analyze/test 通过认定视觉一致，未做设备视觉验收须说明。
    - 编辑表单复用 `lib/core/widgets/app_form_field.dart`；选项入口使用其中的 `AppSelectionField` 配合 `AppSheet`，需要四周留白时使用 `inset` 变体。紧邻文字的复选框复用 `lib/core/widgets/app_checkbox_row.dart`，方框与文字均可切换，尾部操作独立响应。没有播放条时不固定预留播放条高度。
+   - 移动端列表行尾操作图标组（播放波浪/喜欢/置顶/更多等）统一规格：图标 18；喜欢/置顶按钮用 `visualDensity: VisualDensity.compact`、`padding: EdgeInsets.zero`、`BoxConstraints(minWidth: 32, minHeight: 32)` 触控盒；**更多按钮**单独规格为 `BoxConstraints(minWidth: 18, minHeight: 32)`、`padding: EdgeInsets.only(right: 2)`、`style: IconButton.styleFrom(shape: const CircleBorder())`（点击高亮强制圆形，窄盒下不得呈椭圆）——与左侧图标的视觉间距 6、字形贴行尾（所有者 2026-12-03 定，触控盒有意收窄为 18，勿调大）。播放波浪与喜欢之间留 `SizedBox(width: 15)`。承载图标组的列表行 padding right 为 0（图标组贴行尾；桌面歌曲变体 right 4）；歌单桌面卡片"更多"槽位 20×26。新增行尾图标必须复用该规格，不逐处自定槽宽（实现参照 `lib/core/widgets/song_list_tile.dart`）。
 5. 字符串与 import 用双引号；新增业务逻辑配中文注释讲清意图，不写废话注释。
 6. 错误处理沿用 try/catch + print；UI 通过 `lib/core/overlays/` 提示，SDK 层错误类型化、不直接弹 toast。播放错误由应用壳统一监听提示。
 7. 仓库内文件与文档只用仓库相对路径；修改文件保留原有换行符；diff 尽量小，不顺手重排无关代码。
@@ -62,7 +63,8 @@ test/
 
 ## 验证门槛
 
-- 代码交付门槛：`dart analyze` 零 issue + `flutter test` 全绿；不满足不得交付。
+- **AI 不自行执行测试**：`flutter test` 与一切运行/真机验证由所有者执行，AI 不得自行运行，除非所有者明确要求；AI 修改代码后只自跑 `dart analyze` 保持零 issue（秒级静态检查，不耗时）。AI 的交付 = 代码变更与自查说明，不包含测试结论。（所有者 2026-12-03 指令）
+- **文档修改必须有所有者的明确指令**：代码任务中严禁顺手修改文档（含规范、指南、README、memories）；文档同步是独立任务，与代码变更分开提交。（所有者 2026-12-03 指令）
 - 静态检查以 `dart analyze` 为准：riverpod_lint 使用 Dart 3.10+ 新式 analyzer 插件，不能以 `flutter analyze` 替代。
 - 带注解的 provider 改动要同步 codegen，不手改 `*.g.dart`。
 - 文档改动检查事实、索引、本地链接和路径，不固化当前用例数量或检查结果。改码后不执行 build，手动验证交所有者。

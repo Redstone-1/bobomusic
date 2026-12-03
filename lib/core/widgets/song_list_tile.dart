@@ -3,6 +3,7 @@ import "package:flutter/material.dart";
 import "../../data/models/track.dart";
 import "../theme/aurora_tokens.dart";
 import "cover_placeholder.dart";
+import "ellipsis_text.dart";
 import "eq_bars.dart";
 import "origin_tag.dart";
 import "desktop_content.dart";
@@ -62,7 +63,7 @@ class SongListTile extends StatelessWidget {
           color: playing ? t.primary.withValues(alpha: .10) : t.bg.withValues(alpha: 0),
           borderRadius: BorderRadius.circular(t.radiusMd),
           child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(t.radiusMd), child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            padding: const EdgeInsets.only(left: 10, right: 4, top: 10, bottom: 10),
             child: Row(children: [
               if (onCoverTap != null)
                 Builder(builder: (coverContext) => GestureDetector(
@@ -75,7 +76,8 @@ class SongListTile extends StatelessWidget {
                 CoverPlaceholder(cover: coverOverride ?? track.effectiveCover, text: track.effectiveName, size: 40, radius: t.radiusSm),
               const SizedBox(width: 12),
               Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(track.effectiveName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: playing ? t.primary : t.fg)),
+                // 歌名截断时悬停看全文
+                EllipsisText(track.effectiveName, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: playing ? t.primary : t.fg)),
                 if (!wide) Text(track.effectiveAuthor, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: t.fgDim)),
               ])),
               if (wide) ...[
@@ -84,9 +86,11 @@ class SongListTile extends StatelessWidget {
                 if (showOriginTag) SizedBox(width: 62, child: Align(alignment: Alignment.centerLeft, child: OriginTag(origin: track.origin))),
                 SizedBox(width: 46, child: Text(track.duration == null ? "—" : "${track.duration! ~/ 60}:${(track.duration! % 60).toString().padLeft(2, "0")}", style: TextStyle(fontSize: 11, color: t.fgMute))),
               ],
-              if (playing) Padding(padding: const EdgeInsets.only(right: 10), child: EqBars(paused: paused)),
-              if (likedHeart != null) IconButton(tooltip: likedHeart! ? "取消喜欢" : "喜欢", visualDensity: VisualDensity.compact, iconSize: 18, onPressed: onHeartTap == null ? null : () => onHeartTap!(!likedHeart!), icon: Icon(likedHeart! ? Icons.favorite : Icons.favorite_border, color: likedHeart! ? t.primary : t.fgMute)),
-              IconButton(tooltip: "更多操作", visualDensity: VisualDensity.compact, iconSize: 18, onPressed: onMorePressed, icon: Icon(Icons.more_vert, color: t.fgMute)),
+              if (playing) Padding(padding: const EdgeInsets.only(right: 15), child: EqBars(paused: paused)),
+              // 桌面变体行尾图标同样遵守移动端规范：图标 18 + 32 触控盒 + 相邻紧邻，
+              // 波浪与喜欢之间 11
+              if (likedHeart != null) IconButton(tooltip: likedHeart! ? "取消喜欢" : "喜欢", visualDensity: VisualDensity.compact, iconSize: 18, constraints: const BoxConstraints(minWidth: 32, minHeight: 32), padding: EdgeInsets.zero, onPressed: onHeartTap == null ? null : () => onHeartTap!(!likedHeart!), icon: Icon(likedHeart! ? Icons.favorite : Icons.favorite_border, color: likedHeart! ? t.primary : t.fgMute)),
+              IconButton(tooltip: "更多操作", visualDensity: VisualDensity.compact, iconSize: 18, constraints: const BoxConstraints(minWidth: 18, minHeight: 32), padding: EdgeInsets.zero, style: IconButton.styleFrom(shape: const CircleBorder()), onPressed: onMorePressed, icon: Icon(Icons.more_vert, color: t.fgMute)),
             ]),
           )),
         ));
@@ -99,7 +103,9 @@ class SongListTile extends StatelessWidget {
       splashColor: t.surface2,
       highlightColor: t.surface,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+        // 行尾不留白（right 0）：行尾图标组贴行尾右对齐，IconButton 间距调整
+        // 只会向左伸展，不影响右对齐位置
+        padding: const EdgeInsets.only(left: 6, top: 9, bottom: 9),
         child: Row(
           children: [
             if (onCoverTap != null)
@@ -128,10 +134,9 @@ class SongListTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  // 歌名截断时长按看全文（桌面悬停）
+                  EllipsisText(
                     track.effectiveName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
@@ -174,7 +179,9 @@ class SongListTile extends StatelessWidget {
                 children: [
                   if (playing) ...[
                     EqBars(paused: paused),
-                    const SizedBox(width: 7),
+                    // 波浪与喜欢之间 11（所有者 2026-12-03 定：原 7 + 4）
+                    // 波浪与喜欢之间 15（所有者 2026-12-03 定：11 + 4）
+                    const SizedBox(width: 15),
                   ],
                   if (likedHeart != null)
                     IconButton(
@@ -193,6 +200,8 @@ class SongListTile extends StatelessWidget {
                       ),
                       padding: EdgeInsets.zero,
                     ),
+                  // 更多按钮触控盒收窄到 18（字形填满、三竖点盒内居中）：
+                  // 与喜欢的视觉间距约 8（所有者 2026-12-03 定）
                   IconButton(
                     onPressed: onMorePressed,
                     icon: const Icon(Icons.more_vert),
@@ -200,10 +209,12 @@ class SongListTile extends StatelessWidget {
                     color: t.fgMute,
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(
-                      minWidth: 32,
+                      minWidth: 18,
                       minHeight: 32,
                     ),
                     padding: EdgeInsets.zero,
+                    // 窄盒（18×32）下默认高亮呈椭圆，强制圆形
+                    style: IconButton.styleFrom(shape: const CircleBorder()),
                   ),
                 ],
               ),
