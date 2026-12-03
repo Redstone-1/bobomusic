@@ -24,6 +24,9 @@ class MiniBarPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (DesktopContent.of(context)) return child;
+    // iPhone 17 等机型圆角弧度大，只留 12 会贴边被圆角裁切；叠加底部安全区
+    // （Home 指示条）留出呼吸空间，Android 三键导航 inset 为 0 不受影响。
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Stack(
       children: [
         child,
@@ -31,8 +34,7 @@ class MiniBarPage extends StatelessWidget {
           Positioned(
             left: 14,
             right: 14,
-            // 推入页无底部 Dock，留出下边距避免贴住屏幕底缘
-            bottom: 12,
+            bottom: 12 + bottomInset,
             child: const MiniPlayerBar(),
           ),
       ],
